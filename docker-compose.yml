@@ -7,4 +7,4 @@ services:
     env_file:
       - .env
     environment:
-      - BASELINE_INTERVAL_SECONDS=3600
+      - BASELINE_INTERVAL_SECONDS=900

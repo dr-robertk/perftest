@@ -43,6 +43,20 @@ while true; do
     fi
     rm -f "$json_file"
 
+    # DUNE DG test, run after (never alongside) the suite above. Same command
+    # as testing/completeSourceInEnv.sh in dunetests.yml, using the DUNE venv
+    # built into the image.
+    echo "[$(date -Iseconds)] running DUNE benchmark..."
+    unset STEAL_PCT  # not measured for this run, as in dunetests.yml
+    dune_json="/app/local-dune-${timestamp}.json"
+    if (cd testing && /opt/dune-env/bin/python -m pytest ../test_anchors.py testdg.py \
+            --benchmark-json="$dune_json"); then
+        CI_MATRIX_LABEL=dune-local /opt/dune-env/bin/python ingest_benchmarks.py "$dune_json"
+    else
+        echo "[$(date -Iseconds)] DUNE pytest failed, skipping ingestion" >&2
+    fi
+    rm -f "$dune_json"
+
     echo "[$(date -Iseconds)] sleeping ${INTERVAL}s..."
     sleep "$INTERVAL"
 done

@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# VTK output from the DUNE DG test (testing/testdg.py)
+*.vtu
+*.pvd
