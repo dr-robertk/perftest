@@ -20,10 +20,6 @@ while true; do
 
     echo "[$(date -Iseconds)] running benchmark suite..."
 
-    # Plain `pytest` from the repo root also picks up testing/test_dune_dg.py
-    # - it runs here because the image has DUNE built into its venv (see
-    # Dockerfile); it skips itself anywhere dune.femdg isn't importable.
-
     # Same /proc/stat "steal" measurement as testall.yml, for consistency -
     # on this dedicated, non-virtualized host it should read ~0%, which is
     # itself a useful confirmation that the baseline is actually contention-free.
