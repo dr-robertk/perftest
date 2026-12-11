@@ -47,14 +47,21 @@ def _primitive(Model, uh):
 
 
 @pytest.fixture(scope="module")
-def model():
-    parameter.append({"fem.verboserank": -1})
-    Model = problem()
-    Model.exact = None
-    # Short solve first so all JIT compilation of the C++ modules happens
-    # here, outside any timed round.
-    _solve(Model, end_time=0.01)
-    return Model
+def model(tmp_path_factory):
+    # run() writes VTK files into the cwd - keep them out of the repo (which
+    # is bind-mounted from the host in the local-baseline container).
+    old_cwd = os.getcwd()
+    os.chdir(tmp_path_factory.mktemp("dune_dg_vtk"))
+    try:
+        parameter.append({"fem.verboserank": -1})
+        Model = problem()
+        Model.exact = None
+        # Short solve first so all JIT compilation of the C++ modules
+        # happens here, outside any timed round.
+        _solve(Model, end_time=0.01)
+        yield Model
+    finally:
+        os.chdir(old_cwd)
 
 
 def _solve(Model, end_time):

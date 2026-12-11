@@ -24,8 +24,17 @@ places:
 
 **2. A DUNE-based compute-heavy test suite** (`.github/workflows/dunetests.yml`,
 `testing/`, `clone-modules`, `package`, `ossetup`) — added later, runs its
-own CI, and does **not** currently ingest into Supabase. Treat it as a
-separate effort unless/until someone wires it into the pipeline below.
+own CI (manual `workflow_dispatch` only, ubuntu + macOS). After building
+DUNE it runs `testing/test_dune_dg.py` (pytest-benchmark around the
+dune-fem-dg Euler/Sod solve, same setup as `testdg.py`) **together with
+`test_anchors.py`** in the same job, and ingests the JSON into the same
+Supabase tables (`ci_workflow='testing dune '`, `ci_run_id` suffixed
+`dune-<OS>-<idx>`). `test_dune_dg.py` skips itself wherever `dune.femdg`
+isn't importable, so the root `pytest` run in `testall.yml` is unaffected.
+The local-baseline image *does* build DUNE (baked into `/opt/dune-env`,
+same branch/modules as CI), so the laptop runs the DUNE test every cycle.
+Changing the DUNE branch means `docker compose build` — unlike repo edits,
+DUNE is not picked up through the bind mount.
 
 ## Track 1: benchmark design
 
