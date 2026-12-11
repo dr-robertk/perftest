@@ -50,10 +50,7 @@ def runDGTest(T = 0.25):
 # use shorter end time for testing and compilation
 runDGTest(T=0.01)
 
-#########################################
-##
-##  TODO: Add below the timing routines
-##
-#########################################
-
-runDGTest(T=0.1)
+# timed run: `pytest testdg.py --benchmark-json=...` (the warmup above
+# runs once when pytest imports this file, outside the timing)
+def test_dg_euler_sod(benchmark):
+    benchmark.pedantic(runDGTest, args=(0.1,), rounds=5)

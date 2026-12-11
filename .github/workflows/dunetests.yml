@@ -188,3 +188,8 @@ jobs:
         # allow dumux test to fail    
         continue-on-error: contains( fromJSON('["dumux.sh", "dunefunctions.sh"]'), ${{ matrix.filepath }})
         shell: bash
+      - name: Ingest benchmark results into Supabase
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          CI_MATRIX_LABEL: dune-${{ runner.os }}
+        run: test/dune-env/bin/python ingest_benchmarks.py benchmark-dune.json
