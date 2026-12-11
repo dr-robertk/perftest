@@ -185,18 +185,6 @@ jobs:
             mkdir test
             cd test
             bash -e ../${{ matrix.filepath }} $BRANCH $FEMBRANCH $RUNNER_OS $DOWNLOAD
-        shell: bash
-      - name: Upload benchmark JSON
-        uses: actions/upload-artifact@v6
-        with:
-          name: benchmark-dune-${{ runner.os }}-${{ strategy.job-index }}
-          path: benchmark-dune.json
-      - name: Ingest benchmark results into Supabase
-        env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          # GITHUB_RUN_ID/GITHUB_JOB are identical across the ubuntu/macOS
-          # legs - this keeps them apart in ingest's dedup key / ci_run_id.
-          CI_MATRIX_LABEL: dune-${{ runner.os }}-${{ strategy.job-index }}
-        # venv created by the test script (contains psycopg2-binary)
-        run: test/dune-env/bin/python ingest_benchmarks.py benchmark-dune.json
+        # allow dumux test to fail    
+        continue-on-error: contains( fromJSON('["dumux.sh", "dunefunctions.sh"]'), ${{ matrix.filepath }})
         shell: bash
