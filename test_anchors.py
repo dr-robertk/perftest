@@ -2,12 +2,29 @@ from anchor_matmul import matmul_anchor
 from anchor_memcopy import memcopy_anchor
 from anchor_memcopy_optimized import N as MEMCOPY_OPTIMIZED_N
 from anchor_memcopy_optimized import memcopy_anchor_optimized
+from threadpoolctl import threadpool_limits
 
 
 def test_anchor_matmul(benchmark):
     n = 5120
     benchmark.extra_info["n"] = n
     result = benchmark.pedantic(lambda: matmul_anchor(n=n), iterations=1, rounds=10)
+
+    assert result.shape == (n, n)
+
+
+def test_anchor_matmul_1thread(benchmark):
+    # Same anchor as test_anchor_matmul, but with BLAS limited to one thread.
+    # By default OpenBLAS uses every core (platform_diagnostics shows a
+    # CPU/wall ratio of ~4 on the 4-vCPU runners and the local i5), while
+    # the targets it normalizes (room solver, DUNE DG with threading=False)
+    # are single-threaded. The limit wraps the whole pedantic call so it
+    # adds nothing to the timed rounds.
+    n = 5120
+    benchmark.extra_info["n"] = n
+    benchmark.extra_info["blas_threads"] = 1
+    with threadpool_limits(limits=1, user_api="blas"):
+        result = benchmark.pedantic(lambda: matmul_anchor(n=n), iterations=1, rounds=10)
 
     assert result.shape == (n, n)
 

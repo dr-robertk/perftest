@@ -18,7 +18,7 @@ RUN git config --global --add safe.directory /app
 # Pin pytest <9.2.0: pytest-benchmark 5.3.0 breaks on it (relies on a private
 # pytest attribute removed in 9.2.0) - same pin used in pyproject.toml and CI.
 RUN pip install --no-cache-dir \
-    numpy scipy psycopg2-binary \
+    numpy scipy psycopg2-binary threadpoolctl \
     "pytest>=9.1.1,<9.2.0" "pytest-benchmark>=5.3.0"
 
 # DUNE for the DG test, built like testing/completeSourceInEnv.sh in
@@ -29,7 +29,7 @@ ARG DUNE_DOWNLOAD=https://gitlab.maths.lu.se/dune
 ARG DUNE_BRANCH=s2026.11
 RUN python -m venv /opt/dune-env \
     && /opt/dune-env/bin/pip install --no-cache-dir matplotlib mpi4py scipy numpy \
-       "pytest>=9.1.1,<9.2.0" pytest-benchmark psycopg2-binary \
+       "pytest>=9.1.1,<9.2.0" pytest-benchmark psycopg2-binary threadpoolctl \
     && mkdir /opt/repos && cd /opt/repos \
     && for m in dune-common dune-geometry dune-grid dune-istl dune-localfunctions \
                 dune-fem dune-fem-dg dune-alugrid dune-spgrid; do \

@@ -1,7 +1,7 @@
 # setup an external venv
 python3 -m venv dune-env
 . dune-env/bin/activate
-pip install matplotlib mpi4py scipy numpy "pytest>=9.1.1,<9.2.0" pytest-benchmark psycopg2-binary
+pip install matplotlib mpi4py scipy numpy "pytest>=9.1.1,<9.2.0" pytest-benchmark psycopg2-binary threadpoolctl
 
 # now add dune-fem and dune-fem-dg to the toolchain
 cd ../repos
