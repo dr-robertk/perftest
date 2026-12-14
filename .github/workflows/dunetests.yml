@@ -18,7 +18,9 @@ on:    # yamllint disable-line rule:truthy
   #push:
   # schedule test for nightly build
   schedule:
-    - cron: '0 * * * *'
+    # off minute 0 (GitHub delays/drops jobs there) and staggered from
+    # testall.yml's :23; trigger_ci.py on the local baseline is the main clock
+    - cron: '41 * * * *'
   #  - cron: "22 0 * * *"
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:

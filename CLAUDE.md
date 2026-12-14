@@ -63,7 +63,11 @@ separate effort unless/until someone wires it into the pipeline below.
 - Both scripts load `SUPABASE_DB_URL` from a local, **gitignored** `.env`.
   Each contributor needs their own `.env` with the connection string — ask
   Patrik for it, it isn't and shouldn't be committed.
-- CI (`testall.yml`) triggers on push/PR to main and hourly via cron; matrix
+- CI (`testall.yml`) triggers on push/PR to main, and hourly-ish via
+  `workflow_dispatch` from the local baseline laptop (`trigger_ci.py`,
+  needs `GITHUB_DISPATCH_TOKEN` in `.env`). GitHub's own `schedule` cron
+  (kept at `:23` as a fallback) is best-effort and only ever fired 1-7
+  times/day, so don't rely on it for sample cadence. Matrix
   is `replica: [1,2,3]` all on Python 3.14 (Python version was shown not to
   matter, so the matrix now just gets more same-condition samples instead).
   `CI_MATRIX_LABEL` env var disambiguates the 3 replicas in `ci_run_id`

@@ -18,6 +18,13 @@ while true; do
     timestamp=$(date +%s)
     json_file="local-${timestamp}.json"
 
+    # Start the GitHub CI benchmark workflows: GitHub's own cron is
+    # best-effort and fires only a few times a day, so this laptop is the
+    # reliable clock (one dispatch per cycle). Done before any benchmark
+    # starts so the network call never overlaps a local measurement; a
+    # no-op without GITHUB_DISPATCH_TOKEN in .env, and never fails the loop.
+    python trigger_ci.py || true
+
     echo "[$(date -Iseconds)] running benchmark suite..."
 
     # Same /proc/stat "steal" measurement as testall.yml, for consistency -

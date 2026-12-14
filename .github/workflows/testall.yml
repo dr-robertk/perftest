@@ -10,9 +10,14 @@ on:
   push:
     branches: ["main"]
 
-  # Run every hour
+  # Run every hour. GitHub's scheduler is best-effort and badly delays or
+  # drops jobs at minute 0 (the busiest minute), so this uses an off-peak
+  # minute. It's only a fallback: the main hourly clock is the local
+  # baseline laptop calling workflow_dispatch (trigger_ci.py).
   schedule:
-    - cron: '0 * * * *'
+    - cron: '23 * * * *'
+  # Lets trigger_ci.py (or the Actions tab) start a run on demand
+  workflow_dispatch:
   # Run when a PR targets main
   pull_request:
     branches: ["main"]
