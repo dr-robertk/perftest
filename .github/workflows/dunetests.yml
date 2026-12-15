@@ -102,9 +102,12 @@ jobs:
         run: |
           matrixArray=$(find ./testing -name '*.sh') # Creates array of all files .sh within testing
           # Start Generate Json String
+          # ubuntu-latest only - per Robert, dropped macOS since testall.yml's
+          # matmul/memcopy anchor history is Linux-only, so a macOS leg here
+          # couldn't be compared against an established baseline anyway.
           echo "$matrixArray" | \
             jq --slurp --raw-input 'split("\n")[:-1]' | \
-            jq  "{\"filepath\": .[], \"os\":\"ubuntu-latest\" }, {\"filepath\": .[], \"os\": \"macOS-latest\" }" | \
+            jq  "{\"filepath\": .[], \"os\":\"ubuntu-latest\" }" | \
             jq -sc "{ \"include\": . }" > tmp
           cat ./tmp
           # End Generate Json String
@@ -149,8 +152,6 @@ jobs:
     needs: [build, getTests]
     strategy:
       fail-fast: false
-      # Note:
-      # 1) macOS does not install petsc4py
       matrix: ${{fromJson(needs.getTests.outputs.matrix)}}
     runs-on: ${{ matrix.os }}
     steps:
