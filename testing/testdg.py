@@ -47,10 +47,24 @@ def runDGTest(T = 0.25):
             parameters=parameters)
     print(f"*** Run time = {counters[1]} sec ***")
 
-# use shorter end time for testing and compilation
-runDGTest(T=0.01)
+ANCHOR_T = 0.01
 
-# timed run: `pytest testdg.py --benchmark-json=...` (the warmup above
+# use shorter end time for testing and compilation
+runDGTest(T=ANCHOR_T)
+
+# timed runs: `pytest testdg.py --benchmark-json=...` (the warmup above
 # runs once when pytest imports this file, outside the timing)
+
+
+def test_anchor_dg_euler_sod(benchmark):
+    # DUNE-side anchor: the same short T=0.01 run as the warmup above. The
+    # warmup takes the one-off JIT compile, so these rounds time the
+    # same code as test_dg_euler_sod, just over a shorter end time. It
+    # lives here, not in test_anchors.py, because it needs DUNE, and
+    # test_anchors.py also runs in testall.yml, which has no DUNE.
+    benchmark.extra_info["T"] = ANCHOR_T
+    benchmark.pedantic(runDGTest, args=(ANCHOR_T,), rounds=10)
+
+
 def test_dg_euler_sod(benchmark):
     benchmark.pedantic(runDGTest, args=(0.1,), rounds=5)
