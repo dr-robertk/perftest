@@ -61,13 +61,19 @@ No quotes, no spaces around `=`.
 ## 4. Recreate the container
 
 The container reads `.env` only when it is created, so a plain
-`docker compose restart` will **not** pick up the new variable:
+`docker compose restart` will **not** pick up the new variable. Rebuild the
+image at the same time:
 
 ```sh
-docker compose up -d --force-recreate
+docker compose up -d --build --force-recreate
 ```
 
-No image rebuild is needed (the repo is bind-mounted into the container).
+The repo is bind-mounted, so script and test edits never need a rebuild,
+but Python packages live in the image. Commit `c84b29b` added
+`threadpoolctl`, which `test_anchors.py` imports. On an image built before
+it, both local suites fail at collection and nothing gets ingested, while
+the CI trigger (which runs first) keeps working, so the failure is easy to
+miss. The first rebuild also rebuilds DUNE and takes a while.
 
 ## 5. Check that it works
 
@@ -103,6 +109,7 @@ A new run should appear roughly every 68 minutes (one per laptop cycle).
 | `HTTP 403` | Token lacks the `repo` scope, or your account lacks write access | Regenerate with `repo` ticked; check step 1 |
 | `HTTP 404` | Token can't see the repo, or the workflow file name is wrong | Check step 1; check `GITHUB_DISPATCH_WORKFLOWS` if you set it |
 | `HTTP 422` on `testall.yml` | `workflow_dispatch` isn't on `main` | Make sure commit `4e513b4` (or later) is on `main` |
+| `pytest failed, skipping ingestion` with `No module named 'threadpoolctl'` | Image built before `threadpoolctl` was added | `docker compose up -d --build --force-recreate` (step 4) |
 | `HTTP 422` on `dunetests.yml` only | GitHub wants its required inputs sent explicitly | Tell Claude / fix `trigger_ci.py` to send `inputs` for that workflow; `testall.yml` is unaffected |
 
 To test the token without starting any workflow:
