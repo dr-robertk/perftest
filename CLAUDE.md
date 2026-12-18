@@ -3,8 +3,14 @@
 Experimental infrastructure for a master's thesis on reliable performance
 regression detection in heterogeneous CI/CD environments (Lund University;
 supervisor Robert Klöfkorn, examiner Tony Stillfjord). Contributors: Patrik
-Liedbeck and Lukas Elmlund. The thesis goal document lives in a separate,
+Liedbeck and Lukas Elmlund. The thesis documents live in a separate,
 SSH-only repo (`plankan39/thesis-perftest`) — clone it over SSH, not HTTPS.
+Two of them matter here:
+- `goal_document.tex` is the approved goal document. Its research
+  questions are the basis for design decisions in this repo.
+- `weekly_log.tex` is the decision log. Record methodology and
+  infrastructure decisions there, including decisions *not* to do
+  something.
 
 ## Commit/PR convention — read this first
 
@@ -16,16 +22,37 @@ this rule existed — don't reintroduce it.)
 
 ## What's actually in this repo
 
-Two independent tracks, on two separate CI workflows, feeding two separate
-places:
+Two tracks, on two separate CI workflows. Both now ingest into the same
+Supabase database:
 
 **1. The Python solver + anchor pipeline** (`.github/workflows/testall.yml`)
-— the main thesis vehicle. Everything below is about this track.
+— the main thesis vehicle. "Track 1: benchmark design" below covers this
+track only. "Data pipeline" applies to both tracks.
 
-**2. A DUNE-based compute-heavy test suite** (`.github/workflows/dunetests.yml`,
-`testing/`, `clone-modules`, `package`, `ossetup`) — added later, runs its
-own CI, and does **not** currently ingest into Supabase. Treat it as a
-separate effort unless/until someone wires it into the pipeline below.
+**2. A DUNE-based DG test** (`.github/workflows/dunetests.yml`,
+`testing/`, `clone-modules`, `package`, `ossetup`), a second
+numerical-analysis target: 2D Euler, Sod problem, `threading=False`, in
+`testing/testdg.py`. Its CI is separate: a build job packages DUNE
+(branch `s2026.11`), then `testing/completeSourceInEnv.sh` runs
+`pytest ../test_anchors.py testdg.py` and the results are **ingested into
+Supabase** like Track 1's, labelled `CI_MATRIX_LABEL=dune-Linux`. That
+job is Linux-only: macOS was dropped, agreed with Robert. The local
+baseline runs the same command after its main suite, labelled
+`dune-local`.
+- `runDGTest(T=0.01)` runs once at import as an untimed warmup, because
+  the first run JIT-compiles. After that:
+  - `test_anchor_dg_euler_sod` times the same T=0.01 run as a DUNE-side
+    anchor.
+  - `test_dg_euler_sod` times T=0.1.
+- The DG anchor runs the *current* DG code. A real DG regression would
+  therefore cancel out in target/anchor, so it is for studying noise, not
+  for detecting DG regressions.
+- Anchors must come **before** `testdg.py` in the pytest call: pytest
+  changing `sys.path` after DUNE is imported breaks DUNE's JIT loading
+  ("No module named 'dune.generated'").
+- DUNE isn't installed in `testall.yml`, so DUNE-only benchmarks can't run
+  there. If solver and DG anchor ever need to share a runner, add
+  `../test_perf_time.py` to the DUNE job instead.
 
 ## Track 1: benchmark design
 
@@ -45,6 +72,15 @@ separate effort unless/until someone wires it into the pipeline below.
   matmul tracks within-model (run-to-run, same hardware) noise better. The
   geometric mean of both ratios balances the two, with caveats — see the
   Findings artifact linked below before leaning on this.
+  - `test_anchor_matmul` lets OpenBLAS use every core (CPU/wall ≈ 4 on
+    the runners), but the targets are single-threaded.
+    `test_anchor_matmul_1thread` is the same anchor limited to one BLAS
+    thread with `threadpoolctl`, and it records `blas_threads=1`. Both are
+    kept so they can be compared.
+  - The memcopy anchors don't need such a variant: NumPy's element-wise
+    operations and RNG run on one thread (measured CPU/wall ≈ 1.0). They
+    therefore measure single-core memory bandwidth, not the whole
+    machine's.
   - `anchor_memcopy_optimized.py` is a deliberately allocation-free twin of
     `anchor_memcopy.py` (pre-allocated buffers, no per-call regeneration).
     Keep both — don't delete the original, they're being actively compared.
