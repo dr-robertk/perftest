@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.14.10-slim
 
 # git is required by pytest-benchmark to read commit_info (commit sha, branch, etc.)
 # The rest is the toolchain for building DUNE (testing/testdg.py).
