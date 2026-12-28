@@ -82,6 +82,41 @@ def label_cpus(summary: pd.DataFrame, sort_by: str) -> pd.DataFrame:
     return summary.drop(columns=["ci_provider", "cpu_brand"])
 
 
+def summarize_normalized(normalized: pd.DataFrame, series: list[str]) -> pd.DataFrame:
+    """Mean, std and CV of each series (a column from normalize) per CPU model."""
+    groups = normalized.groupby(["ci_provider", "cpu_brand"], dropna=False)
+    summary = pd.DataFrame({"runs": groups.size()})
+    for name in series:
+        summary[f"{name}_mean"] = groups[name].mean()
+        summary[f"{name}_std"] = groups[name].std()
+        summary[f"{name}_cv_pct"] = (
+            100 * summary[f"{name}_std"] / summary[f"{name}_mean"]
+        )
+    return label_cpus(summary, sort_by="raw_mean")
+
+
+def spread_within_models(normalized: pd.DataFrame, series: list[str]) -> pd.DataFrame:
+    """Highest / lowest run for each GitHub CPU model, sorted like the other tables."""
+    github = normalized[normalized["ci_provider"] == "github"]
+    groups = github.groupby(["ci_provider", "cpu_brand"], dropna=False)
+    spread = groups[series].max() / groups[series].min()
+    spread.insert(0, "runs", groups.size())
+    spread["order"] = groups["raw"].mean()
+    return label_cpus(spread, sort_by="order").drop(columns="order")
+
+
+def spread_across_models(normalized: pd.DataFrame, series: list[str]) -> pd.DataFrame:
+    """Highest / lowest over all GitHub runs, and between the per-model means."""
+    github = normalized[normalized["ci_provider"] == "github"]
+    means = github.groupby("cpu_brand", dropna=False)[series].mean()
+    return pd.DataFrame(
+        [
+            {"measure": "Between all runs", **(github[series].max() / github[series].min())},
+            {"measure": "Between CPU model means", **(means.max() / means.min())},
+        ]
+    )
+
+
 def _trim_fraction(text: str) -> float:
     value = float(text)
     if not 0 <= value < 0.5:
