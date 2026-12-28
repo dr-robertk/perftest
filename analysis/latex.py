@@ -24,17 +24,30 @@ STATISTICS_COLUMNS = {
 }
 
 
+def _group_header(groups: list[tuple[str, int]]) -> str:
+    cells, rules, column = [], [], 1
+    for text, width in groups:
+        cells.append(rf"\multicolumn{{{width}}}{{c}}{{{text}}}")
+        if text:
+            rules.append(rf"\cmidrule(lr){{{column}-{column + width - 1}}}")
+        column += width
+    return " & ".join(cells) + " \\\\\n" + "".join(rules) + "\n"
+
+
 def write_table(
     summary: pd.DataFrame,
     columns: dict,
     name: str,
     trimmed: float = 0.0,
-    rule_above_last_row: bool = False,
+    last_rows_apart: int = 0,
+    header_groups: list[tuple[str, int]] | None = None,
 ) -> Path:
     """Write the given columns to tables/<name>.tex, first column left-aligned.
 
     Trimmed results get their own file, so both can be in the thesis.
-    rule_above_last_row sets the last row apart, e.g. a baseline.
+    last_rows_apart draws a line above that many rows at the end, e.g. a baseline.
+    header_groups adds a line above the headings: (text, number of columns) from
+    left to right, with an empty text for columns that belong to no group.
     """
     latex = summary.to_latex(
         columns=list(columns),
@@ -43,9 +56,12 @@ def write_table(
         index=False,
         column_format="l" + "r" * (len(columns) - 1),
     )
-    if rule_above_last_row:
+    if header_groups:
+        latex = latex.replace("\\toprule\n", "\\toprule\n" + _group_header(header_groups), 1)
+
+    if last_rows_apart:
         lines = latex.splitlines(keepends=True)
-        lines.insert(lines.index("\\bottomrule\n") - 1, "\\midrule\n")
+        lines.insert(lines.index("\\bottomrule\n") - last_rows_apart, "\\midrule\n")
         latex = "".join(lines)
 
     script = Path(sys.argv[0]).name

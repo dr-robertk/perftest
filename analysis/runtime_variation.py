@@ -11,7 +11,8 @@ The data goes through one function per step (see main):
     select       keep the solver tests
     trim         optional: drop the fastest and slowest runs
     summarize    one row of statistics per test
-    write_table  the same statistics as LaTeX, in analysis/tables/
+    write_table  LaTeX tables in analysis/tables/: runtime_variation (all
+                 statistics) and cpu_spread (between CPU models, GitHub n=301)
 
 Every step up to summarize takes and returns a DataFrame, so a step can be added,
 removed or inspected without touching the others. Which rows count as clean is
@@ -34,11 +35,17 @@ TESTS = [
 # One result row per combination of these. GitHub and local are never pooled.
 GROUP = ["ci_provider", "name", "grid_n"]
 
-# Statistics left out here, such as cpu_model_spread, are still printed.
-LATEX_COLUMNS = {
+VARIATION_COLUMNS = {
     "ci_provider": ("Environment", None),
     "grid_n": ("$n$", "{:.0f}"),
     **STATISTICS_COLUMNS,
+}
+
+CPU_SPREAD_TEST = "test_process_data_large"  # n=301
+CPU_SPREAD_COLUMNS = {
+    "runs": ("Runs", "{:d}"),
+    "cpu_models": ("CPU models", "{:d}"),
+    "cpu_model_spread": ("CPU spread", "{:.2f}"),
 }
 
 ENVIRONMENTS = {"github": "GitHub", "local": "Local"}
@@ -79,8 +86,15 @@ def main() -> None:
     print(summary.round(4).to_string(index=False))
 
     table = summary.assign(ci_provider=summary["ci_provider"].map(ENVIRONMENTS))
-    path = write_table(table, LATEX_COLUMNS, "runtime_variation", args.trim)
+    path = write_table(table, VARIATION_COLUMNS, "runtime_variation", args.trim)
     print(f"\nwrote {path}")
+
+    # The local baseline is a single CPU, so it has no spread between models
+    cpu_spread = summary[
+        (summary["ci_provider"] == "github") & (summary["name"] == CPU_SPREAD_TEST)
+    ]
+    path = write_table(cpu_spread, CPU_SPREAD_COLUMNS, "cpu_spread", args.trim)
+    print(f"wrote {path}")
 
 
 if __name__ == "__main__":
