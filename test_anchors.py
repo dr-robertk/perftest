@@ -1,8 +1,39 @@
+import resource
+
+import numpy as np
+import pytest
+
+from anchor_components import (
+    ALLOC_ARRAYS,
+    ALLOC_N,
+    RNG_FILLS,
+    RNG_N,
+    SPARSE_M,
+    alloc_anchor,
+    assembly_anchor,
+    prepare,
+    release,
+    rng_anchor,
+    sparse_anchor,
+)
 from anchor_matmul import matmul_anchor
 from anchor_memcopy import memcopy_anchor
 from anchor_memcopy_optimized import N as MEMCOPY_OPTIMIZED_N
 from anchor_memcopy_optimized import memcopy_anchor_optimized
 from threadpoolctl import threadpool_limits
+
+
+@pytest.fixture(autouse=True)
+def record_page_faults(benchmark):
+    # Page faults and kernel time over the whole test, read outside the timed
+    # rounds. In one CI job (run_id 731) the memcopy anchor was 2.4x slower
+    # than normal, probably because of slow page faults; this can confirm it
+    # if it happens again. Stored in extra_info_json.
+    before = resource.getrusage(resource.RUSAGE_SELF)
+    yield
+    after = resource.getrusage(resource.RUSAGE_SELF)
+    benchmark.extra_info["minor_faults"] = after.ru_minflt - before.ru_minflt
+    benchmark.extra_info["kernel_seconds"] = round(after.ru_stime - before.ru_stime, 4)
 
 
 def test_anchor_matmul(benchmark):
@@ -72,3 +103,51 @@ def test_anchor_memcopy_optimized_iter100(benchmark):
     result = benchmark.pedantic(memcopy_anchor_optimized, iterations=100, rounds=10)
 
     assert result.shape == (MEMCOPY_OPTIMIZED_N,)
+
+
+# The four anchors below each isolate one type of work (anchor_components.py).
+# run_last (conftest.py) moves them after every other benchmark in the session,
+# including the solver and DG tests, so that they can't affect those.
+
+
+@pytest.fixture
+def component_inputs():
+    prepare()
+    yield
+    release()
+
+
+@pytest.mark.run_last
+def test_anchor_rng(benchmark, component_inputs):
+    benchmark.extra_info["n"] = RNG_N
+    benchmark.extra_info["fills"] = RNG_FILLS
+    result = benchmark.pedantic(rng_anchor, iterations=1, rounds=10)
+
+    assert result.shape == (RNG_N,)
+
+
+@pytest.mark.run_last
+def test_anchor_alloc(benchmark):
+    benchmark.extra_info["n"] = ALLOC_N
+    benchmark.extra_info["arrays"] = ALLOC_ARRAYS
+    pages = benchmark.pedantic(alloc_anchor, iterations=1, rounds=10)
+
+    assert pages == ALLOC_ARRAYS * ALLOC_N // 512
+
+
+@pytest.mark.run_last
+def test_anchor_sparse(benchmark, component_inputs):
+    benchmark.extra_info["n"] = SPARSE_M
+    result = benchmark.pedantic(sparse_anchor, iterations=1, rounds=10)
+
+    assert result.shape == (SPARSE_M**2,)
+    assert np.all(result > 0)
+
+
+@pytest.mark.run_last
+def test_anchor_assembly(benchmark):
+    benchmark.extra_info["n"] = SPARSE_M
+    result = benchmark.pedantic(assembly_anchor, iterations=1, rounds=10)
+
+    assert result.shape == (SPARSE_M**2, SPARSE_M**2)
+    assert result[1, 1] == 3.0

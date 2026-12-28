@@ -88,6 +88,24 @@ baseline runs the same command after its main suite, labelled
     one (same anchor, different batch size per timed sample) testing where
     noise stops dropping as batch size grows; still accumulating data.
 
+  - `anchor_components.py` has four anchors that each isolate one type of
+    work: `test_anchor_rng` (random numbers into reused memory),
+    `test_anchor_alloc` (new memory from the OS), `test_anchor_sparse`
+    (SuperLU solve, ~80% of the solver's time) and `test_anchor_assembly`
+    (sparse matrix building, most of the rest). They test the
+    hypothesis that an anchor should resemble its target; the predictions
+    were fixed in the decision log before any data was collected, so don't
+    change the anchors or the criteria while that runs.
+  - These four are marked `run_last` (`conftest.py`): they execute after every
+    other benchmark in both CI jobs, and allocate nothing before that, so
+    they can't affect the older measurements. Mark new anchors the same way.
+  - `test_process_data_large_parts` times the solver's sparse solve and
+    matrix assembly separately (`solve_seconds` and `build_seconds` in
+    `extra_info`), by wrapping the functions from the test. It is for choosing
+    anchors, not for the solver's runtime.
+  - Every anchor test records `minor_faults` and `kernel_seconds` for the
+    whole test in `extra_info`.
+
 ## Data pipeline
 
 - **Supabase (Postgres)**, not SQLite/Firebase — chosen for SQL
