@@ -37,5 +37,6 @@ WHERE b.name <> 'test_dune_dg_euler_sod'
   AND COALESCE(r.cpu_brand, '') NOT LIKE 'Apple%'
   AND r.python_version LIKE '3.14.%'
   AND b.grid_n IS DISTINCT FROM 601  -- keeps NULL (anchors)
+  AND r.ci_run_id IS DISTINCT FROM '45531054982-replica-2'  -- blacklisted
   AND r.commit_sha <> 'unknown'  -- also drops NULL
 ORDER BY r.ingested_at, r.id, b.name;

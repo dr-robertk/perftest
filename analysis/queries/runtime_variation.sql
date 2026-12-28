@@ -23,6 +23,7 @@ WITH clean AS (
       AND COALESCE(r.cpu_brand, '') NOT LIKE 'Apple%'
       AND r.python_version LIKE '3.14.%'
       AND b.grid_n IS DISTINCT FROM 601  -- keeps NULL (anchors)
+      AND r.ci_run_id IS DISTINCT FROM '45531054982-replica-2'  -- blacklisted
 ),
 per_model AS (
     SELECT ci_provider, name, grid_n, AVG(mean_seconds) AS model_mean

@@ -17,5 +17,6 @@ WHERE b.name <> 'test_dune_dg_euler_sod'
   AND COALESCE(r.cpu_brand, '') NOT LIKE 'Apple%'
   AND r.python_version LIKE '3.14.%'
   AND b.grid_n IS DISTINCT FROM 601  -- keeps NULL (anchors)
+  AND r.ci_run_id IS DISTINCT FROM '45531054982-replica-2'  -- blacklisted
 GROUP BY b.name
 ORDER BY total DESC, b.name;

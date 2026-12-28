@@ -17,6 +17,7 @@ FROM (
             WHEN r.cpu_brand LIKE 'Apple%' THEN 'dropped macOS leg'
             WHEN r.python_version IS NULL OR r.python_version NOT LIKE '3.14.%' THEN 'python not 3.14'
             WHEN b.grid_n = 601 THEN 'old grid size n=601'
+            WHEN r.ci_run_id = '45531054982-replica-2' THEN 'blacklisted run'
             WHEN r.commit_sha IS NULL OR r.commit_sha = 'unknown' THEN 'unknown commit'
         END AS reason
     FROM benchmarks b

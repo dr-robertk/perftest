@@ -10,6 +10,11 @@
 --      version matrix (12 Oct-13 Nov). Patch versions of 3.14 still vary.
 --   4. Grid size n=601: the first test_process_data_extra_large runs
 --      (26-27 Oct), before cb662d7 reduced that test to n=401.
+--   5. Blacklisted CI job 45531054982-replica-2 (run_id 731, 25 Nov, EPYC
+--      9V74): test_anchor_memcopy was 2.4x slower than normal in all rounds,
+--      while the solver, matmul and the other memcopy anchors were normal.
+--      Only blacklist runs with a documented measurement fault, never just
+--      because a value is extreme.
 --
 -- Kept, but be careful:
 --   - test_anchor_matmul is multi-threaded for ALL dates, also after
@@ -50,4 +55,5 @@ WHERE b.name <> 'test_dune_dg_euler_sod'
   AND COALESCE(r.cpu_brand, '') NOT LIKE 'Apple%'
   AND r.python_version LIKE '3.14.%'
   AND b.grid_n IS DISTINCT FROM 601  -- keeps NULL (anchors)
+  AND r.ci_run_id IS DISTINCT FROM '45531054982-replica-2'  -- blacklisted
 ORDER BY r.ingested_at, r.id, b.name;
