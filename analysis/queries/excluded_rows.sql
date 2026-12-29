@@ -18,6 +18,11 @@ FROM (
             WHEN r.python_version IS NULL OR r.python_version NOT LIKE '3.14.%' THEN 'python not 3.14'
             WHEN b.grid_n = 601 THEN 'old grid size n=601'
             WHEN r.ci_run_id = '45531054982-replica-2' THEN 'blacklisted run'
+            WHEN b.run_id NOT IN (
+                SELECT run_id FROM benchmarks
+                WHERE name IN ('test_anchor_matmul', 'test_anchor_memcopy')
+                GROUP BY run_id HAVING COUNT(DISTINCT name) = 2
+            ) THEN 'run without both anchors'
             WHEN r.commit_sha IS NULL OR r.commit_sha = 'unknown' THEN 'unknown commit'
         END AS reason
     FROM benchmarks b

@@ -29,7 +29,8 @@ SELECT
     b.stddev_seconds,
     b.iqr_seconds,
     b.min_seconds,
-    b.max_seconds
+    b.max_seconds,
+    b.data_json  -- every timed round, in seconds
 FROM benchmarks b
 JOIN runs r ON r.id = b.run_id
 WHERE b.name <> 'test_dune_dg_euler_sod'
@@ -38,5 +39,10 @@ WHERE b.name <> 'test_dune_dg_euler_sod'
   AND r.python_version LIKE '3.14.%'
   AND b.grid_n IS DISTINCT FROM 601  -- keeps NULL (anchors)
   AND r.ci_run_id IS DISTINCT FROM '45531054982-replica-2'  -- blacklisted
+  AND r.id IN (  -- only runs with both anchors
+      SELECT run_id FROM benchmarks
+      WHERE name IN ('test_anchor_matmul', 'test_anchor_memcopy')
+      GROUP BY run_id HAVING COUNT(DISTINCT name) = 2
+  )
   AND r.commit_sha <> 'unknown'  -- also drops NULL
 ORDER BY r.ingested_at, r.id, b.name;

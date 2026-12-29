@@ -15,6 +15,11 @@
 --      while the solver, matmul and the other memcopy anchors were normal.
 --      Only blacklist runs with a documented measurement fault, never just
 --      because a value is extreme.
+--   6. Runs without both test_anchor_matmul and test_anchor_memcopy: 103 GitHub
+--      runs from before the anchors were added (12 Oct-3 Nov). The n=301 solver
+--      was about 12% faster up to 27 Oct, on all five CPU models with such runs,
+--      for an unknown reason. Pooling them would inflate the variation. This way
+--      the runtime and normalization tables also describe the same runs.
 --
 -- Kept, but be careful:
 --   - test_anchor_matmul is multi-threaded for ALL dates, also after
@@ -47,7 +52,8 @@ SELECT
     b.stddev_seconds,
     b.iqr_seconds,
     b.min_seconds,
-    b.max_seconds
+    b.max_seconds,
+    b.data_json  -- every timed round, in seconds
 FROM benchmarks b
 JOIN runs r ON r.id = b.run_id
 WHERE b.name <> 'test_dune_dg_euler_sod'
@@ -56,4 +62,9 @@ WHERE b.name <> 'test_dune_dg_euler_sod'
   AND r.python_version LIKE '3.14.%'
   AND b.grid_n IS DISTINCT FROM 601  -- keeps NULL (anchors)
   AND r.ci_run_id IS DISTINCT FROM '45531054982-replica-2'  -- blacklisted
+  AND r.id IN (  -- only runs with both anchors
+      SELECT run_id FROM benchmarks
+      WHERE name IN ('test_anchor_matmul', 'test_anchor_memcopy')
+      GROUP BY run_id HAVING COUNT(DISTINCT name) = 2
+  )
 ORDER BY r.ingested_at, r.id, b.name;

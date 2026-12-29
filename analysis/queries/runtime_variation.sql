@@ -24,6 +24,11 @@ WITH clean AS (
       AND r.python_version LIKE '3.14.%'
       AND b.grid_n IS DISTINCT FROM 601  -- keeps NULL (anchors)
       AND r.ci_run_id IS DISTINCT FROM '45531054982-replica-2'  -- blacklisted
+      AND r.id IN (  -- only runs with both anchors
+          SELECT run_id FROM benchmarks
+          WHERE name IN ('test_anchor_matmul', 'test_anchor_memcopy')
+          GROUP BY run_id HAVING COUNT(DISTINCT name) = 2
+      )
 ),
 per_model AS (
     SELECT ci_provider, name, grid_n, AVG(mean_seconds) AS model_mean
