@@ -2,8 +2,8 @@
 """How much the n=301 solver runtime varies within each CPU model.
 
 Usage:
-    python analysis/cpu_variation.py              # all clean runs
-    python analysis/cpu_variation.py --trim 0.10  # drop top and bottom 10%
+    python analysis/cpu_variation.py              # all timed rounds
+    python analysis/cpu_variation.py --trim 0.10  # drop 10% of each run's rounds at each end
 
 Same steps as runtime_variation.py, but with one row per CPU model: the GitHub
 ones sorted from fastest to slowest mean, then the local baseline, set apart by
@@ -14,7 +14,7 @@ import pandas as pd
 
 from data import load_query
 from latex import STATISTICS_COLUMNS, write_table
-from steps import describe, label_cpus, parse_args, trim
+from steps import describe, label_cpus, parse_args, trim_rounds
 
 TEST = "test_process_data_large"  # n=301
 
@@ -32,15 +32,15 @@ def summarize(runs: pd.DataFrame) -> pd.DataFrame:
 def main() -> None:
     args = parse_args(__doc__)
 
-    runs = load_query("clean_benchmarks.sql")
+    runs = load_query("clean_benchmarks.sql", args.until)
     print(f"load:   {len(runs)} rows")
 
     runs = select_runs(runs)
     print(f"select: {len(runs)} rows")
 
     if args.trim:
-        runs = trim(runs, args.trim)
-        print(f"trim:   {len(runs)} rows ({args.trim:.0%} off each end)")
+        runs = trim_rounds(runs, args.trim)
+        print(f"trim:   {len(runs)} rows, {args.trim:.0%} of the rounds off each end")
 
     summary = summarize(runs)
     print()

@@ -15,8 +15,12 @@ sys.path.append(str(REPO_ROOT))
 from ingest_benchmarks import _load_dotenv  # noqa: E402
 
 
-def load_query(filename: str) -> pd.DataFrame:
-    """Run a query from analysis/queries/ in a read-only session."""
+def load_query(filename: str, until: pd.Timestamp | None = None) -> pd.DataFrame:
+    """Run a query from analysis/queries/ in a read-only session.
+
+    With `until`, only rows ingested before that time are kept, so that tables made
+    on different days can use the same data.
+    """
     _load_dotenv(str(REPO_ROOT / ".env"))
     db_url = os.environ.get("SUPABASE_DB_URL")
     if not db_url:
@@ -28,6 +32,10 @@ def load_query(filename: str) -> pd.DataFrame:
         with warnings.catch_warnings():
             # pandas only officially supports SQLAlchemy connections
             warnings.filterwarnings("ignore", message="pandas only supports SQLAlchemy")
-            return pd.read_sql((QUERIES / filename).read_text(), conn)
+            rows = pd.read_sql((QUERIES / filename).read_text(), conn)
     finally:
         conn.close()
+
+    if until is not None:
+        rows = rows[rows["ingested_at"] < until]
+    return rows

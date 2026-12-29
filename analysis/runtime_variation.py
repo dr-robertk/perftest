@@ -2,14 +2,14 @@
 """How much the solver runtimes vary from run to run, per test.
 
 Usage:
-    python analysis/runtime_variation.py              # all clean runs
-    python analysis/runtime_variation.py --trim 0.10  # drop top and bottom 10%
+    python analysis/runtime_variation.py              # all timed rounds
+    python analysis/runtime_variation.py --trim 0.10  # drop 10% of each run's rounds at each end
 
 The data goes through one function per step (see main):
 
     load         clean_benchmarks.sql, one row per test per run
     select       keep the solver tests
-    trim         optional: drop the fastest and slowest runs
+    trim         optional: drop the fastest and slowest rounds in each run
     summarize    one row of statistics per test
     write_table  LaTeX tables in analysis/tables/: runtime_variation (all
                  statistics) and cpu_spread (between CPU models, GitHub n=301)
@@ -24,7 +24,7 @@ import pandas as pd
 
 from data import load_query
 from latex import STATISTICS_COLUMNS, write_table
-from steps import VALUE, describe, parse_args, trim
+from steps import VALUE, describe, parse_args, trim_rounds
 
 TESTS = [
     "test_process_data",
@@ -71,15 +71,15 @@ def summarize(runs: pd.DataFrame) -> pd.DataFrame:
 def main() -> None:
     args = parse_args(__doc__)
 
-    runs = load_query("clean_benchmarks.sql")
+    runs = load_query("clean_benchmarks.sql", args.until)
     print(f"load:   {len(runs)} rows")
 
     runs = select_tests(runs)
     print(f"select: {len(runs)} rows")
 
     if args.trim:
-        runs = trim(runs, args.trim)
-        print(f"trim:   {len(runs)} rows ({args.trim:.0%} off each end)")
+        runs = trim_rounds(runs, args.trim)
+        print(f"trim:   {len(runs)} rows, {args.trim:.0%} of the rounds off each end")
 
     summary = summarize(runs)
     print()

@@ -2,7 +2,11 @@
 """The original memcopy anchor against the optimized one, for the n=301 solver.
 
 Usage:
-    python analysis/memcopy_comparison.py
+    python analysis/memcopy_comparison.py              # all timed rounds
+    python analysis/memcopy_comparison.py --trim 0.10  # drop 10% of each run's rounds at each end
+
+--trim is applied to the rounds of every test, anchors included, before
+normalizing. It never removes a run.
 
 The original allocates new memory on every call; the optimized one reuses its
 buffers and is timed in batches of 10, 30 or 100 calls. The solver's runtime is
@@ -17,9 +21,11 @@ from data import load_query
 from latex import write_table
 from steps import (
     normalize,
+    parse_args,
     spread_across_models,
     spread_within_models,
     summarize_normalized,
+    trim_rounds,
 )
 
 TARGET = "test_process_data_large"  # n=301
@@ -54,8 +60,14 @@ OPTIMIZED_GROUP = ("Optimized, iterations", 3)
 
 
 def main() -> None:
-    runs = load_query("clean_benchmarks.sql")
+    args = parse_args(__doc__)
+
+    runs = load_query("clean_benchmarks.sql", args.until)
     print(f"load:      {len(runs)} rows")
+
+    if args.trim:
+        runs = trim_rounds(runs, args.trim)
+        print(f"trim:      {len(runs)} rows, {args.trim:.0%} of the rounds off each end")
 
     normalized = normalize(runs, TARGET, ANCHORS)
     print(f"normalize: {len(normalized)} runs with the target and all anchors")
@@ -78,6 +90,7 @@ def main() -> None:
         cv,
         CV_COLUMNS,
         "memcopy_cv",
+        args.trim,
         last_rows_apart=1,
         header_groups=[("", 4), OPTIMIZED_GROUP],
     )
@@ -86,6 +99,7 @@ def main() -> None:
         across,
         SPREAD_COLUMNS,
         "memcopy_spread",
+        args.trim,
         header_groups=[("", 3), OPTIMIZED_GROUP],
     )
     print(f"wrote {path}")
